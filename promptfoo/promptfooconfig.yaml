@@ -1,0 +1,29 @@
+# promptfoo doing the same job as eval/run_eval.py -- proof the eval engine is
+# a swappable container. Run:  npx promptfoo@latest eval -c promptfooconfig.yaml
+description: Support-ticket triage - prompt regression eval (promptfoo + mock provider)
+
+prompts:
+  - "{{input}}"                 # send the ticket text to the provider as the prompt
+
+providers:
+  - id: file://provider.py      # our mock LLM (swap for anthropic:/openai: for real)
+    label: mock-llm
+
+# Each test is one golden-dataset case: an input and the category it MUST return.
+tests:
+  - vars: {input: "I was charged twice for my subscription this month"}
+    assert: [{type: equals, value: billing}]
+  - vars: {input: "The app crashes every time I open the reports page"}
+    assert: [{type: equals, value: bug}]
+  - vars: {input: "Can you add a dark mode option?"}
+    assert: [{type: equals, value: feature}]
+  - vars: {input: "I forgot my password and can't log in"}
+    assert: [{type: equals, value: account}]
+  - vars: {input: "My invoice shows the wrong amount"}
+    assert: [{type: equals, value: billing}]
+  - vars: {input: "Export to CSV returns an empty file"}
+    assert: [{type: equals, value: bug}]
+  - vars: {input: "Please support single sign-on with Okta"}
+    assert: [{type: equals, value: feature}]
+  - vars: {input: "How do I change my email address on the account?"}
+    assert: [{type: equals, value: account}]

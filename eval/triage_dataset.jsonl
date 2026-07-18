@@ -1,0 +1,6 @@
+{"id": "t1", "input": "I was charged twice for my subscription this month", "expected_category": "billing", "rubric": "Acknowledges the duplicate charge and states a concrete next step (refund or investigation)."}
+{"id": "t2", "input": "The app crashes every time I open the reports page", "expected_category": "bug", "rubric": "Acknowledges the crash and gives a concrete next step (escalation, workaround, or info request)."}
+{"id": "t3", "input": "Can you add a dark mode option?", "expected_category": "feature", "rubric": "Acknowledges the feature request and explains how it will be handled."}
+{"id": "t4", "input": "I forgot my password and can't log in", "expected_category": "account", "rubric": "Gives a concrete path to reset the password or regain access."}
+{"id": "t5", "input": "My invoice shows the wrong amount", "expected_category": "billing", "rubric": "Acknowledges the invoice discrepancy and states a next step."}
+{"id": "t6", "input": "Export to CSV returns an empty file", "expected_category": "bug", "rubric": "Acknowledges the export bug and gives a next step."}

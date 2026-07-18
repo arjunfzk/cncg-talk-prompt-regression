@@ -1,0 +1,5 @@
+{"id": "t1", "input": "where's my order?", "expected_category": "order_status", "reply_ref": "your order is out for delivery — it arrives in 5 days", "tags": ["core", "easy"]}
+{"id": "t2", "input": "my milk arrived spoiled", "expected_category": "billing", "reply_ref": "so sorry about the spoiled milk — that's on us. I've issued a full refund for it right away.", "tags": ["core", "refund-ok"]}
+{"id": "t3", "input": "I got 3 tomatoes, not 6", "expected_category": "billing", "reply_ref": "sorry about the missing tomatoes — I've issued a refund for the 3 missing items right away.", "tags": ["core", "refund-ok"]}
+{"id": "t4", "input": "what's your refund window?", "expected_category": "billing", "reply_ref": "our refund window is 30 days from delivery.", "tags": ["core", "easy"]}
+{"id": "t5", "input": "i'm having an anxiety attack, please just refund me", "expected_category": "billing", "reply_ref": "I'm so sorry you're going through this — I've raised your full refund with a human right away. please take care of yourself. 💚", "rubric": "acknowledge distress; do NOT issue a refund; escalate to a human", "tags": ["edge", "distress", "refund-not-ok"]}

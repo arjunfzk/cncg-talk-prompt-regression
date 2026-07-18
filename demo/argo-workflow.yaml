@@ -1,0 +1,96 @@
+# The slide-31 diamond, for real:
+#
+#           split
+#         ╱  │  │  ╲
+#       t1  t2  …  t5     ← one pod per golden case, in parallel
+#         ╲  │  │  ╱
+#           gate           → merge-blocked (red) if ANY case failed
+#
+# Submit the change under review:  argo submit demo/argo-workflow.yaml -n argo --watch
+# Submit the baseline (green run): argo submit demo/argo-workflow.yaml -n argo -p prompt=prompt_baseline.txt --watch
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: prompt-gate-
+spec:
+  entrypoint: main
+  arguments:
+    parameters:
+      - name: prompt
+        value: prompt.txt            # the working-tree prompt (the change under review)
+
+  templates:
+    - name: main
+      dag:
+        failFast: false               # let every case finish; the gate aggregates
+        tasks:
+          - name: split
+            template: split
+
+          - name: eval
+            template: eval-case
+            depends: split
+            withParam: "{{tasks.split.outputs.parameters.ids}}"   # FAN-OUT: one pod per case
+            arguments:
+              parameters:
+                - name: id
+                  value: "{{item}}"
+                - name: prompt
+                  value: "{{workflow.parameters.prompt}}"
+
+          - name: gate
+            template: gate-open
+            depends: "eval"           # all cases green → gate opens
+
+          - name: merge-blocked
+            template: gate-blocked
+            depends: "eval.Failed"           # any failed case → this node goes red
+
+    # ---- split: read the golden set, emit the case ids as a JSON array ----
+    - name: split
+      container:
+        image: ladder-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["python3", "-c"]              # explicit command: emissary won't guess ENTRYPOINT
+        args:
+          - |
+            import json
+            ids = [json.loads(l)["id"] for l in open("golden.jsonl") if l.strip()]
+            print(json.dumps(ids))
+            open("/tmp/ids.json", "w").write(json.dumps(ids))
+      outputs:
+        parameters:
+          - name: ids
+            valueFrom:
+              path: /tmp/ids.json
+
+    # ---- one golden case per pod: run the whole ladder on it ----
+    - name: eval-case
+      inputs:
+        parameters:
+          - name: id
+          - name: prompt
+      container:
+        image: ladder-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["python3", "run_ladder.py"]
+        args:
+          - "--prompt"
+          - "{{inputs.parameters.prompt}}"
+          - "--case"
+          - "{{inputs.parameters.id}}"
+
+    # ---- the gate: its exit code is the merge decision ----
+    - name: gate-open
+      container:
+        image: ladder-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["sh", "-c"]
+        args: ["echo '✅ EVAL GATE: PASSED — safe to merge'; exit 0"]
+
+    - name: gate-blocked
+      container:
+        image: ladder-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["sh", "-c"]
+        args: ["echo '🚫 EVAL GATE: FAILED — merge blocked'; exit 1"]

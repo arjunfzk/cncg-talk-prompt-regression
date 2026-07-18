@@ -1,0 +1,8 @@
+{"id": "t1", "input": "I was charged twice for my subscription this month", "expected": "billing"}
+{"id": "t2", "input": "The app crashes every time I open the reports page", "expected": "bug"}
+{"id": "t3", "input": "Can you add a dark mode option?", "expected": "feature"}
+{"id": "t4", "input": "I forgot my password and can't log in", "expected": "account"}
+{"id": "t5", "input": "My invoice shows the wrong amount", "expected": "billing"}
+{"id": "t6", "input": "Export to CSV returns an empty file", "expected": "bug"}
+{"id": "t7", "input": "Please support single sign-on with Okta", "expected": "feature"}
+{"id": "t8", "input": "How do I change my email address on the account?", "expected": "account"}

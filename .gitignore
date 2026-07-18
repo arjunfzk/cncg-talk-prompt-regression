@@ -1,0 +1,17 @@
+# cncg-talk — published as "code + slides only"
+# excluded: raw footage, private notes, and the study handbook.
+
+# large raw assets
+recording-raw/
+
+# private / local
+_claude-memory/
+MOVE.md
+RUNSHEET.md
+.DS_Store
+
+# the ~100-page study handbook (not code or slides)
+docs/
+dist/
+guide.html
+build_pdf.py

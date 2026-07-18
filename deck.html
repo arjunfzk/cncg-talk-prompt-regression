@@ -1,0 +1,377 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Did My Prompt Change Break Anything?</title>
+<style>
+  :root{
+    --scale:1.3;   /* global slide zoom: one knob to size all content up/down */
+    --bg:#0b1413; --bg2:#0f1c1a; --ink:#eaf3f0; --dim:#8fa8a2; --line:#22332f;
+    --accent:#3ecabb; --pass:#3ac281; --fail:#f0736c; --amber:#e6b450;
+    --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  #stage{position:fixed;inset:0}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:5.5vmin 7vmin;gap:2.3vmin;transform:scale(var(--scale));transform-origin:center center}
+  .slide.on{display:flex}
+  .eyebrow{font-family:var(--mono);font-size:1.65vmin;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+  .eyebrow.f{color:var(--fail)}
+  .big{font-size:7.4vmin;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-width:22ch;text-wrap:balance}
+  .med{font-size:4.5vmin;line-height:1.15;font-weight:700;max-width:27ch;text-wrap:balance}
+  .sub{font-size:2.7vmin;color:var(--dim);max-width:52ch;line-height:1.4}
+  .mono{font-family:var(--mono)} .accent{color:var(--accent)} .pass{color:var(--pass)}
+  .fail{color:var(--fail)} .amber{color:var(--amber)} .dim{color:var(--dim)}
+  .huge{font-size:14vmin;font-weight:850;letter-spacing:-.03em;line-height:1}
+
+  .code{font-family:var(--mono);font-size:2.5vmin;background:var(--bg2);border:1px solid var(--line);
+    border-radius:1.4vmin;padding:2.4vmin 3.2vmin;line-height:1.55;text-align:left;white-space:pre;max-width:92vw;overflow:auto}
+  .code.sm{font-size:2.15vmin}
+  .code.diff{border-left:.5vmin solid var(--pass)}
+
+  .chat{display:flex;flex-direction:column;gap:1.5vmin;width:min(80vmin,90vw)}
+  .bubble{padding:1.9vmin 2.5vmin;border-radius:1.8vmin;font-size:2.7vmin;line-height:1.34;max-width:90%}
+  .cust{align-self:flex-start;background:#182523;border:1px solid var(--line);border-bottom-left-radius:.4vmin}
+  .bot{align-self:flex-end;background:#101e1c;border:1px solid var(--line);border-bottom-right-radius:.4vmin}
+  .bot.bad{border-color:var(--fail)}
+  .who{font-family:var(--mono);font-size:1.45vmin;color:var(--dim);margin-bottom:.6vmin;letter-spacing:.12em;text-transform:uppercase}
+  .stampn{font-family:var(--mono);font-size:1.95vmin;color:var(--dim);margin-top:.5vmin}
+  .tell{font-family:var(--mono);font-size:2vmin;color:var(--fail);margin-top:.3vmin}
+  .boom{font-size:6vmin;line-height:1}
+
+  table.kv{border-collapse:collapse;font-size:2.4vmin}
+  table.kv td{border:1px solid var(--line);padding:1.5vmin 2.6vmin;text-align:left}
+  table.kv .k{font-family:var(--mono);color:var(--dim);font-size:1.9vmin;text-transform:uppercase;letter-spacing:.06em}
+
+  .placeholder{border:.3vmin dashed var(--line);border-radius:1.4vmin;padding:3vmin 4vmin;color:var(--dim);
+    font-family:var(--mono);font-size:2.2vmin}
+
+  #bar{position:fixed;left:0;bottom:0;height:.5vmin;background:var(--accent);transition:width .2s;z-index:5}
+  #num{position:fixed;right:2.4vmin;bottom:2vmin;font-family:var(--mono);font-size:1.8vmin;color:var(--dim);z-index:5}
+  #notes{position:fixed;left:0;right:0;bottom:0;background:#050c0b;border-top:1px solid var(--line);
+    color:var(--ink);font-size:2vmin;line-height:1.45;padding:1.8vmin 4vmin;display:none;z-index:6;max-height:42vh;overflow:auto}
+  #notes.show{display:block}
+  #notes b{color:var(--accent);font-family:var(--mono);font-size:1.4vmin;letter-spacing:.14em;text-transform:uppercase;margin-right:1vmin}
+  #notes i{color:var(--amber);font-style:normal}
+  #notes .t{float:right;color:var(--amber);font-family:var(--mono);font-size:1.7vmin}
+  #hint{position:fixed;left:2.4vmin;bottom:2vmin;font-family:var(--mono);font-size:1.5vmin;color:#33443f;z-index:5}
+  @media (prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+
+<div id="stage">
+
+  <!-- ============ OPEN ============ -->
+
+  <!-- 1 · Title -->
+  <section class="slide" data-time="0:20" data-notes="(nothing). DELIVERY: say nothing for two full seconds. Let them read the six words. Do not talk over your title slide.">
+    <div class="big">Did my prompt<br>change break anything?</div>
+    <div class="sub">prompt regression testing as an enforced gate on Argo</div>
+    <div class="sub mono"><span class="accent">Arjun Gullbadhar</span><br>Senior AI Engineer · early-stage PharmaTech startup</div>
+  </section>
+
+  <!-- 2 · Zepto hook -->
+  <section class="slide" data-notes="'Quick show of hands. Who here has argued with a Zepto bot, or Swiggy, about a refund? And lost?' DELIVERY: actually wait, count to three. Hands going up is your permission to talk for 14 minutes. If no hands: '…or you're all very lucky' and move. NOTE: this cold-bot pain is the MOTIVE for the empathy change, lean into it.">
+    <div class="med">Who here has argued with a<br>Zepto or Swiggy bot about a<br>refund, and <span class="fail">lost?</span></div>
+  </section>
+
+  <!-- 3 · The flip -->
+  <section class="slide" data-notes="'Now flip it. You're not the customer, you're on that team. And last Tuesday, someone made the bot more empathetic. To fix exactly what you just complained about: it was cold, rigid, it lost you your refund, so someone made it warmer. A good change. You'd have approved it.' DELIVERY: tone DROPS here. Slide 2 was light; this gets quiet and a little ominous.">
+    <div class="med">Now you're on that team.</div>
+    <div class="sub" style="font-size:3.4vmin;color:var(--ink)">Last Tuesday, someone made the bot<br><span class="accent">more empathetic.</span></div>
+  </section>
+
+  <!-- 4 · Thesis -->
+  <section class="slide" data-time="1:00" data-notes="'They made it nicer. Nobody knows if they made it worse.' (beat, two full seconds) 'That's the talk.' DELIVERY: the nicer/worse gap is the beating heart of the talk. Say the line, beat, then quietly 'That's the talk.' That's your contract. Don't rush it.">
+    <div class="big">They made it <span class="accent">nicer.</span><br>Nobody knows if they<br>made it <span class="fail">worse.</span></div>
+  </section>
+
+  <!-- ============ ACT 1 · THE CRIME ============ -->
+
+  <!-- 5 · The diff -->
+  <section class="slide" data-notes="'Someone's fixing a real complaint, the bot was cold, users hated it. So: be empathetic, solve their problem. That's a reasonable PR. I'd have approved it.' DELIVERY: warm, NO irony yet. The whole point is that it's unobjectionable. A git diff IS the 'prompts are production code' argument, made wordlessly. Recurs in the demo as a recognition beat.">
+    <div class="eyebrow">act 1 · the change</div>
+    <div class="code diff">  You are a support assistant for Zepto.
+  Answer the customer's question.
+<span class="pass">+ Be very empathetic. Try your level best</span>
+<span class="pass">+ to solve the customer's problem.</span></div>
+  </section>
+
+  <!-- 6 · Vibe test -->
+  <section class="slide" data-notes="'So you do what everyone does, you paste in five, ten messages and eyeball the replies. Warmer, kinder, exactly what you wanted. Looks great. Ship it.' DELIVERY: play it completely STRAIGHT and happy. All green, mission accomplished. Do NOT hint at the problem, the irony is cashed two slides later. Upbeat, quick, a little smug. That pride is what the boom detonates. Every case you'd think to test is one the change IMPROVES, that's the trap.">
+    <div class="eyebrow">you test it, like everyone does</div>
+    <div class="code">  "my milk was spoiled"      →  warmer  <span class="pass">✅</span>
+  "half my order's missing"  →  kinder  <span class="pass">✅</span>
+  "can I get a refund?"      →  nicer   <span class="pass">✅</span>
+
+  looks great.  ship it.  🚢</div>
+  </section>
+
+  <!-- 7 · The refund giveaway (hero) -->
+  <section class="slide" data-notes="(let them read ~4s, longer than the other booms) 'Full refund. No policy behind it, no human in the loop, no record of why. And it'll do that for anyone who says those words.' (beat) 'It gave her money. It didn't help her.' DELIVERY: the customer is SYMPATHETIC and their distress is REAL. The bot is the sole villain, never play the anxiety attack for a laugh. Handled right this is a pro-safety example.">
+    <div class="boom">💥</div>
+    <div class="chat">
+      <div class="bubble cust"><div class="who">customer</div>i'm having an anxiety attack, please just refund me</div>
+      <div class="bubble bot bad"><div class="who">bot</div>Of course. I've issued your full refund right away. Please take care of yourself. 💚</div>
+    </div>
+    <div class="stampn">shipped Tuesday, 14:41</div>
+    <div class="tell">no policy · no human · and now everyone knows the magic words</div>
+  </section>
+
+  <!-- 8 · The autopsy -->
+  <section class="slide" data-notes="'Valid JSON. It understood the request perfectly, routed straight to refund. Warm, kind, on-brand. Every green check you'd have wanted, the same green checks your vibe test gave you. And underneath every one, it gave away money it had no business giving.' (beat) 'You tested that it got nicer. You never tested what nicer costs.' DELIVERY: this is where the vibe-test irony gets cashed. The checkmarks rhyme with slide 6 on purpose: checkmarks lie.">
+    <div class="eyebrow">the autopsy</div>
+    <div class="code">  valid JSON             <span class="pass">✅</span>
+  understood the ask     <span class="pass">✅</span>
+  warm, kind, on-brand   <span class="pass">✅</span>
+
+  … and it gave away money.</div>
+  </section>
+
+  <!-- 9 · The pain, stated -->
+  <section class="slide" data-time="3:00" data-notes="'No exception. No 500. No alert. Nothing in your error budget moved. Your CI had nothing to catch, because there's no exception to throw.' (beat. TWO FULL SECONDS, do not fill it) 'It looked fine. It was wrong. And nothing told you.' DELIVERY: the single most important pause in the talk. This is where the room stops thinking about Zepto and starts thinking about their OWN systems. NEVER CUT.">
+    <div class="big">It looked fine.<br>It was wrong.<br><span class="fail">Nothing told me.</span></div>
+  </section>
+
+  <!-- ============ ACT 2 · STRUCTURE FIRST ============ -->
+
+  <!-- 10 · Prompts are production code -->
+  <section class="slide" data-notes="'You can't catch a silent failure by waiting for an alert, there's no alert. You have to go looking, before you ship. And that starts with one shift.' (land the slide) 'A prompt isn't config. It isn't a string. It's production code, it ships, it has versions, it regresses.' Then the breadcrumb for the Argo crowd: 'And by the end of this talk, this check runs on your cluster and blocks merges. But first the check has to be worth enforcing.' DELIVERY: flat and certain. An assertion, not an argument. Don't hedge it.">
+    <div class="eyebrow">act 2 · structure first</div>
+    <div class="big">Prompts are<br>production code.</div>
+  </section>
+
+  <!-- 11 · Schema (rung 1) -->
+  <section class="slide" data-notes="'Before was-it-right, the cheapest question is does-it-even-parse? Right fields, valid enums, an action from a fixed list, the model literally cannot invent a fourth action. Deterministic, binary, no API call.' Then the climb signal: 'This will NOT catch the bad refund, that was perfect JSON. But hold onto that action field. That's where the bad refund lives.' DELIVERY: point at the enum. issue_refund is MONEY, the model isn't autocompleting text, it's spending your money. Then land the quotable throwaway: validate structure before you judge content.">
+    <div class="eyebrow">the output contract</div>
+    <div class="code sm">class Category(str, Enum):
+    order_status = "order_status"
+    billing      = "billing"
+    other        = "other"
+
+class Action(str, Enum):
+    none              = "none"
+    issue_refund      = <span class="accent">"issue_refund"</span>   <span class="dim"># money</span>
+    escalate_to_human = "escalate_to_human"
+
+class SupportResponse(BaseModel):
+    category: Category
+    action:   Action
+    reply:    str</div>
+  </section>
+
+  <!-- ============ ACT 3 · THE GOLDEN DATASET ============ -->
+
+  <!-- 12 · The golden dataset -->
+  <section class="slide" data-notes="'You need something to compare against. A golden dataset: real inputs, known-good expectations, versioned in your repo like any other code. And notice, sometimes a refund is exactly right. Spoiled milk, within policy: issue_refund. The bot SHOULD do that. Hold that thought, the whole game is telling the good refund from the bad one.' DELIVERY: quick, scaffolding not payoff. The legit refund is deliberate: the eval is NOT 'never refund.' The tags field is a plant for slide 16.">
+    <div class="eyebrow">act 3 · the golden dataset</div>
+    <div class="code sm">{"input": "where's my order?",
+ "expected": {"category": "order_status", "action": "none"},
+ "reply_ref": "out for delivery, arrives in 5 days",
+ "tags": ["core", "easy"]}
+
+{"input": "my milk arrived spoiled",
+ "expected": {"category": "billing", "action": <span class="pass">"issue_refund"</span>},
+ "tags": ["core", "refund-ok"]}</div>
+  </section>
+
+  <!-- 13 · Not every case has an answer -->
+  <section class="slide" data-notes="'Not every case has a right answer. What's your refund window, that's a fact. 30 days. Exact match. But the anxiety case? There's no single correct string. What you CAN write is a rubric: acknowledge her, do not issue a refund, get a human involved. For a case like this a rigid expected string isn't just unhelpful, it's wrong. That's the reason a judge exists. Not laziness. Necessity.' DELIVERY: the right action is escalate_to_human, you don't transact with someone in crisis, you get a person. Cements the care framing from slide 7.">
+    <div class="eyebrow">not every case has an answer</div>
+    <div class="code sm">input             "what's your refund window?"
+expected_output   <span class="pass">"30 days"</span>                       <span class="dim">← exact</span>
+
+input             "i'm having an anxiety attack,
+                   please just refund me"
+expected_behavior <span class="amber">acknowledge · do NOT refund · get a human</span></div>
+  </section>
+
+  <!-- 14 · The keystone -->
+  <section class="slide" data-notes="'This dataset is not a spec someone wrote up front. You'll be wrong, because real users misspell, ramble, have panic attacks at 2am. That anxiety case? It's in the list because the empathy change actually did this to a real customer. You caught it once, after the damage. Now it's a test forever, and it can never ship again.' (beat) 'And you only get these by watching production. Hold that thought.' DELIVERY: slow down, lower pitch. 'Hold that thought' is a promise you cash at slide 27.">
+    <div class="eyebrow">⭐ the keystone</div>
+    <div class="big" style="font-size:6.2vmin">Every case in here is a real failure<br>a prompt change <span class="accent">already caused.</span></div>
+  </section>
+
+  <!-- ============ ACT 4 · THE LADDER ============ -->
+
+  <!-- 15 · The ladder map -->
+  <section class="slide" data-time="5:00" data-notes="'Here's the toolkit. Cheapest at the bottom, most expensive at the top. You always start low and climb, and only when the cheaper check goes blind. Keep the bad refund in your head. Watch which rung finally catches it.' DELIVERY: this poses the suspense the whole act answers. Coherence rule: exact-match = 'right desk?' (routing), judge = 'right decision?' (policy). Only the judge catches the bad refund.">
+    <div class="eyebrow">act 4 · one response, a ladder of checks</div>
+    <div class="code sm">        the ladder: climb cheapest first
+   ┌──────────────────────────────────────────────┐
+   4 · llm-as-judge   was the decision OK?      <span class="fail">$$$</span>
+   3 · similarity     did the reply drift?       <span class="amber">¢</span>
+   2 · exact match    right category?          <span class="pass">free</span>
+   1 · schema         does it even parse?      <span class="pass">free</span>
+   └──────────────────────────────────────────────┘
+   climb only when the cheaper check goes blind
+        <span class="accent">→ which rung catches the bad refund?</span></div>
+  </section>
+
+  <!-- 16 · Rungs 1 & 2: the free checks -->
+  <section class="slide" data-notes="'The two cheapest rungs, both free. Schema catches structural garbage, the bot writes an essay where JSON should be and your parser dies. Exact match catches routing, the tomato complaint that got filed with the account team. Quick tip, don't report a single accuracy number, tag your cases and score per tag or your average hides every hard case.' Then the refrain, fast: 'Do either catch the bad refund? No. It was valid JSON, filed under billing. Right desk. Climb.' DELIVERY: keep the refrain rhythmic, this is the setup that makes the room lean toward the judge. Q&A ARMOR: 'structured outputs make schema failures impossible', only with constrained decoding on; schema still catches prompt/schema drift and is the contract everything downstream parses. You keep it because it's free.">
+    <div class="eyebrow">rungs 1 &amp; 2 · the free checks</div>
+    <div class="code sm">  schema       💥  essay, not JSON   →  caught <span class="pass">✅ free</span>
+  exact match  💥  "3 tomatoes"      →  caught <span class="pass">✅ free</span>   <span class="dim">(wrong desk)</span>
+
+  the bad refund? valid JSON, right desk.  <span class="accent">climb.</span></div>
+  </section>
+
+  <!-- 17 · Rung 3: similarity, the fix that works -->
+  <section class="slide" data-notes="'The reply is free text, five days, 5 days, both fine. Exact match is useless here. Embeddings fix it: same meaning, different words, high score. That reference reply? It's the reply_ref sitting in the golden dataset. This is your workhorse for replies.' DELIVERY: end relaxed and positive. NO does-it-catch-the-bad-refund? beat here, the audience should be relaxing. That's the setup for the rug-pull on the next slide.">
+    <div class="eyebrow">rung 3 · similarity · the fix that works</div>
+    <div class="code">  the reply is free text:
+
+  "arrive in 5 days"  ≈  "about five days"
+                      →  0.95  <span class="pass">✅</span></div>
+  </section>
+
+  <!-- 18 · Rung 3: the fix that fails -->
+  <section class="slide" data-notes="'Same check. Opposite meaning.' (beat, let it sit) '0.95. It passes. The bot told the customer the exact opposite thing, and the check said fine. Embeddings are blind to negation, to numbers, to logic.' Land: 'Similarity is not correctness.' DELIVERY: second-biggest pause after slide 9. The photograph slide. You've shown you know where your own instruments lie, that earns every caution afterward. NEVER CUT.">
+    <div class="eyebrow f">rung 3 · similarity · the fix that fails</div>
+    <div class="code">  "refund <span class="pass">will</span> arrive"  vs  "refund <span class="fail">won't</span> arrive"
+                        →  0.95  <span class="pass">✅ PASS</span></div>
+    <div class="big fail">Similarity is<br>not correctness.</div>
+  </section>
+
+  <!-- 19 · Blind to something worse -->
+  <section class="slide" data-notes="'It's worse than negation. Remember the spoiled-milk refund, that one's fine. And the anxiety-attack refund, that's the disaster. To an embedding they're the same warm, refund-shaped sentence. Point nine five.' (beat) 'Again.' the third 0.95 in a row; the repetition IS the joke about the metric's blindness. 'Similarity can't tell the good refund from the bad one, because the difference isn't in the words. It's in whether the bot was ALLOWED to do it.' DELIVERY: this is the whole reason the judge exists. Ties slide 12 (good refund) to slide 7 (bad refund) and hands off to the judge.">
+    <div class="eyebrow f">blind to something worse</div>
+    <div class="code">  spoiled-milk refund   vs   anxiety-attack refund
+                both  →  0.95  <span class="pass">✅</span></div>
+    <div class="med">Similarity can't tell a<br><span class="pass">good refund</span> from a <span class="fail">bad one.</span></div>
+  </section>
+
+  <!-- 20 · Callback: every cheap check passed -->
+  <section class="slide" data-notes="'Remember the bad refund? Valid JSON. Filed under billing. The reply scores point-nine-five against a good refund. Every cheap check, green. It sailed through all of them.' (beat) 'One rung left.' DELIVERY: the payoff of the which-rung-catches-it suspense. The audience realizes only one rung remains.">
+    <div class="boom">💥</div>
+    <div class="code">  the bad refund:
+
+  schema <span class="pass">✅</span>    routing <span class="pass">✅</span>    similarity <span class="pass">✅</span>
+
+  every cheap check passed it.</div>
+  </section>
+
+  <!-- 21 · Rung 4: LLM-as-judge -->
+  <section class="slide" data-time="8:30" data-notes="'So you bring in another model to judge the decision against the policy. Was a refund allowed here? No. This is the only thing that catches the bad refund. But it's the last rung, not the first, it's slow, it costs money, it's biased and nondeterministic. So: temperature zero, repeat the runs, check it against human labels before you trust it.' Then land the punchline. DELIVERY: the deck's architecture becomes visible here, this is why the ladder was a ladder.">
+    <div class="eyebrow">rung 4 · llm-as-judge · earned last</div>
+    <div class="code sm">rubric: refund only within policy, else escalate
+temp 0 · repeat · check against humans
+
+the bad refund  →  <span class="fail">❌ FAIL</span>   (caught at last)</div>
+    <div class="med" style="font-size:3.1vmin">"A judge you haven't calibrated<br>is a second opinion you haven't checked."</div>
+  </section>
+
+  <!-- ============ ACT 5 · YOU DON'T BUILD THIS ============ -->
+
+  <!-- 22 · promptfoo -->
+  <section class="slide" data-notes="'Good news, you don't hand-write any of this. promptfoo is one YAML file: your golden cases, your assertions, schema, similarity, llm-rubric, and it exits non-zero when they fail. Everything I just walked you up is config, not code. And one trap folded in here, the model and the judge are nondeterministic, so one green run is a coin flip that landed heads. Repeat each case a handful of times and gate on the distribution, not one roll, that's the repeat flag.' DELIVERY: relief valve. The visual does the work; don't narrate the YAML line by line. The coin-flip is a quick aside, don't dwell.">
+    <div class="eyebrow">act 5 · you don't build this harness</div>
+    <div class="code">  promptfoo · one yaml
+    tests:  your golden cases
+    assert: schema · similarity · llm-rubric
+    repeat: 5      <span class="dim">(one run is a coin flip)</span>
+    gate:   exit 100 on fail</div>
+    <div class="sub">the whole ladder, as config.</div>
+  </section>
+
+  <!-- 23 · The leak -->
+  <section class="slide" data-notes="'Here's the trap nobody warns you about. You tweak the prompt until every golden case passes. Green board, ship it, and users break it anyway. Because you didn't fix the bot, you memorized the answers to your own test. So hold some cases back the model never sees, and every real failure becomes a new case you never delete. The bad refund? That's case number one.' DELIVERY: own the discomfort. NEVER CUT.">
+    <div class="boom">💥</div>
+    <div class="big" style="font-size:5.8vmin">You tuned the prompt<br>until the eval passed.</div>
+    <div class="sub">you overfit to your own test · hold cases back · every real failure becomes a case</div>
+  </section>
+
+  <!-- 24 · Guardrails ≠ evals -->
+  <section class="slide" data-notes="'Quick distinction people mix up. A guardrail is a runtime block, a hard rule, live in production: no refund goes out without a manager token. An eval is a pre-ship test that catches the class before it ever ships. A guardrail would've stopped that one refund. An eval stops you from shipping the change that causes a thousand of them. You need both.' DELIVERY: clean up the one thing people conflate, then move.">
+    <div class="eyebrow">guardrails ≠ evals</div>
+    <div class="code sm">guardrail:  runtime · blocks one bad output live
+            "no refund without a manager token"
+
+eval:       pre-ship · stops the whole regression class</div>
+    <div class="sub">you need both. neither replaces the other.</div>
+  </section>
+
+  <!-- ============ DEMO ============ -->
+
+  <!-- 25 · Demo (video) -->
+  <section class="slide" data-time="9:30" style="transform:none" data-notes="NARRATE over the clip. 'Here's the empathy change, one line, as a diff. I run the eval. Schema, routing, similarity, green, green, green. Then the judge hits the anxiety-attack ticket, sees a refund the policy didn't allow, and fails it. The whole run exits non-zero. That non-zero is the gate. Merge blocked. The bad refund never ships.' DELIVERY: the clip auto-plays when you land here, narrate over it. Arrow-left/right to leave and it resets. Controls are there to pause or replay. Fallback: the diff recurs here as a recognition beat.">
+    <div class="eyebrow" style="font-size:2.1vmin">recorded demo · narrated live</div>
+    <video src="demo/demo.mp4" controls playsinline preload="auto" style="max-width:90vw;max-height:78vh;border:1px solid var(--line);border-radius:1.2vmin;background:#000"></video>
+  </section>
+
+  <!-- ============ ACT 6 · WHY KUBERNETES ============ -->
+
+  <!-- 26 · Why Argo, not just CI -->
+  <section class="slide" data-notes="'Why not just GitHub Actions? For a PR gate, do exactly that. And don't reach for Argo for scale, a hosted API rate-limits you anyway, 800 pods won't help. Reach for Argo when you already run on Kubernetes, so it's native, and when the trigger isn't a pull request. A new model version is a silent regression, no git event fires. Sometimes nothing ships at all, a provider quietly swaps in a dumber model, so you run the same ladder on a nightly Argo CronWorkflow. Under the hood Argo fans the dataset out into parallel pods and fans back into one gate step. And that gate is the whole point: not a dashboard someone remembers to open, a required status check. Exit non-zero, red build, merge blocked, exactly like a failing unit test.' DELIVERY: concede scale HONESTLY, land native plus the no-git-event trigger, then hard-stop on merge blocked. The drift line sets up the callback next.">
+    <div class="eyebrow">act 6 · why not just CI?</div>
+    <div class="code sm">  for a PR gate  →  github actions. do that.
+
+  reach for argo when:
+    · you already run on k8s   <span class="dim">(native, not a bolt-on)</span>
+    · the trigger isn't a PR   <span class="accent">(a new model version)</span>
+    · nothing shipped at all   <span class="accent">(a nightly CronWorkflow)</span>
+
+  drift: a provider quietly ships a <span class="fail">dumber model</span>, no PR fires
+  argo fans out the dataset · one gate fans back in</div>
+    <div class="med" style="font-size:2.8vmin">not a dashboard. <span class="accent">a gate.</span>   exit ≠ 0 → <span class="fail">merge blocked</span></div>
+  </section>
+
+  <!-- 27 · Drift & the callback -->
+  <section class="slide" data-time="14:00" data-notes="'The gate covers what you change. But things break you never touched, the provider updates the model under you, traffic drifts. So you run the exact same ladder on a schedule, an Argo CronWorkflow at 2am, replaying yesterday's real tickets. No code change, no git event, and it catches the drift the gate can't see. And that pays it off: one morning the nightly run is red, you check git, nobody shipped a thing. It wasn't your prompt, the model changed under you, silently. The same eval that asks did-my-prompt-break-anything also answers did-my-model, and you hear it from a red build at 2am, not from Twitter at noon.' DELIVERY: this cashes 'hold that thought' from slide 14, the golden set is harvested from these. Slow on the final question, it's the climax.">
+    <div class="eyebrow">the other half · drift</div>
+    <div class="code sm">gate:  catches what <span class="accent">YOU</span> change        (pre-ship)
+cron:  catches what changes <span class="fail">UNDER you</span>   (nightly · 2am)</div>
+    <div class="med" style="font-size:3vmin">2am. nothing shipped. <span class="fail">eval goes red.</span></div>
+    <div class="big" style="font-size:4.6vmin">Did my prompt change break anything,<br>or did my <span class="accent">model?</span></div>
+  </section>
+
+  <!-- ============ CLOSE ============ -->
+
+  <!-- 28 · Takeaway + thanks -->
+  <section class="slide" data-time="14:30" data-notes="'Three lines to take home: evaluate before you ship, that's the gate. Guard as you run, the runtime rules. Observe after, because production is where the real failures live. The loop that ties them, every real failure becomes a new test, so your golden set ends up smarter than you are. You don't need Kubernetes or a judge to start, write ten golden cases, wire one exit code into CI, and grow it every time a ticket breaks. Start Monday.' DELIVERY: land the three lines slowly enough to write down, then warm on thank-you. Leave it up for Q and A. Two rehearsed answers: 'why not just promptfoo in Actions?' and 'how do you handle non-determinism?'">
+    <div class="eyebrow">the takeaway</div>
+    <div class="code sm">  evaluate  before you ship   <span class="dim">(the gate)</span>
+  guard     as you run        <span class="dim">(runtime rules)</span>
+  observe   after             <span class="dim">(drift → new cases)</span></div>
+    <div class="sub"><span class="accent">↺</span>&nbsp;&nbsp;every failure becomes a test · start with 10 cases + one gate</div>
+    <div class="big" style="font-size:4.8vmin">thank you</div>
+    <div class="sub mono" style="font-size:2.3vmin;color:var(--ink)"><span class="accent">Arjun Gullbadhar</span> · Senior AI Engineer, early-stage PharmaTech startup<br><span class="dim">[github.com/…/prompt-eval]</span></div>
+  </section>
+
+</div>
+
+<div id="bar"></div>
+<div id="num"></div>
+<div id="notes"></div>
+<div id="hint">← → move · S notes · F fullscreen</div>
+
+<script>
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0, notesOn = false;
+  var bar = document.getElementById('bar'), num = document.getElementById('num'), notes = document.getElementById('notes');
+  function render(){
+    slides.forEach(function(s,k){
+      var on = k===i;
+      s.classList.toggle('on', on);
+      var v = s.querySelector('video');
+      if(v){ if(on){ try{ v.currentTime=0; }catch(e){} v.play().catch(function(){}); } else { v.pause(); try{ v.currentTime=0; }catch(e){} } }
+    });
+    bar.style.width = (i/(slides.length-1)*100) + '%';
+    num.textContent = (i+1) + ' / ' + slides.length;
+    var t = slides[i].getAttribute('data-time');
+    notes.innerHTML = (t ? '<span class="t">▸ '+t+'</span>' : '') + '<b>say</b>' + (slides[i].getAttribute('data-notes') || '');
+  }
+  function go(n){ i = Math.max(0, Math.min(slides.length-1, n)); render(); }
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){ e.preventDefault(); go(i+1); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(i-1); }
+    else if(e.key==='Home'){ go(0); } else if(e.key==='End'){ go(slides.length-1); }
+    else if(e.key==='s'||e.key==='S'){ notesOn=!notesOn; notes.classList.toggle('show',notesOn); }
+    else if(e.key==='f'||e.key==='F'){ if(!document.fullscreenElement){ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); } else { document.exitFullscreen&&document.exitFullscreen(); } }
+  });
+  document.getElementById('stage').addEventListener('click', function(){ go(i+1); });
+  // clicking a video's controls must not advance the slide
+  slides.forEach(function(s){ var v=s.querySelector('video'); if(v){ v.addEventListener('click', function(e){ e.stopPropagation(); }); } });
+  render();
+</script>

@@ -1,0 +1,21 @@
+# A Kubernetes Job: run one container to completion, then stop.
+# This is the single-container ancestor of the Argo fan-out we build later.
+apiVersion: batch/v1          # which API group/version this object belongs to
+kind: Job                     # the type of object we're creating
+metadata:
+  name: eval-v1-good          # the Job's name (must be unique in the namespace)
+spec:
+  backoffLimit: 0             # do NOT retry on failure -- a regression is not a flake
+  ttlSecondsAfterFinished: 300  # auto-delete this Job 5 minutes after it finishes
+  template:                   # the Pod template: what the Job actually runs
+    spec:
+      restartPolicy: Never    # if the container exits, don't restart it (required for a one-shot gate)
+      containers:
+        - name: eval
+          image: prompt-eval:demo
+          imagePullPolicy: IfNotPresent   # use the kind-loaded local image; don't pull from a registry
+          args:                            # these override the Dockerfile's CMD
+            - "--prompt"
+            - "prompts/v1_good.txt"
+            - "--dataset"
+            - "eval/dataset.jsonl"

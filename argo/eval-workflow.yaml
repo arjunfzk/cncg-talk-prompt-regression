@@ -1,0 +1,68 @@
+# The eval as an Argo Workflow: fan out one pod per golden-dataset case,
+# each pod gates itself on its exit code. The workflow's overall status is
+# the aggregate gate -- one red case turns the whole run red.
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: prompt-eval-        # Argo appends a random suffix per run
+spec:
+  entrypoint: main
+  arguments:
+    parameters:
+      - name: prompt                # which prompt version to test
+        value: prompts/v1_good.txt  # override at submit time to test v2
+
+  templates:
+    # ---- the DAG: list the cases, then fan out over them ----
+    - name: main
+      dag:
+        tasks:
+          - name: list-cases
+            template: list-cases
+
+          - name: eval
+            template: eval-case
+            depends: list-cases                       # wait for the id list
+            withParam: "{{tasks.list-cases.outputs.parameters.ids}}"  # <-- FAN-OUT: one pod per id
+            arguments:
+              parameters:
+                - name: id
+                  value: "{{item}}"                   # each id from the list
+                - name: prompt
+                  value: "{{workflow.parameters.prompt}}"
+
+    # ---- read the dataset, emit the list of case ids as a JSON array ----
+    - name: list-cases
+      container:
+        image: prompt-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["python3", "-c"]                    # override the image's entrypoint
+        args:
+          - |
+            import json
+            ids = [json.loads(line)["id"] for line in open("eval/dataset.jsonl") if line.strip()]
+            print(json.dumps(ids))
+            open("/tmp/ids.json", "w").write(json.dumps(ids))
+      outputs:
+        parameters:
+          - name: ids
+            valueFrom:
+              path: /tmp/ids.json                     # becomes the withParam list above
+
+    # ---- run ONE case; exit non-zero if it regressed (this pod goes red) ----
+    - name: eval-case
+      inputs:
+        parameters:
+          - name: id
+          - name: prompt
+      container:
+        image: prompt-eval:demo
+        imagePullPolicy: IfNotPresent
+        command: ["python3", "eval/run_eval.py"]      # be explicit: Argo's emissary won't guess ENTRYPOINT
+        args:
+          - "--prompt"
+          - "{{inputs.parameters.prompt}}"
+          - "--dataset"
+          - "eval/dataset.jsonl"
+          - "--case-id"
+          - "{{inputs.parameters.id}}"

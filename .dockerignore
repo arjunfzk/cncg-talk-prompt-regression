@@ -1,0 +1,5 @@
+# Keep the build context small: don't ship caches or local cruft into the image.
+__pycache__/
+*.pyc
+.git/
+argo/
